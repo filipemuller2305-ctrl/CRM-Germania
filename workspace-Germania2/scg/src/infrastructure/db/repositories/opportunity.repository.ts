@@ -8,8 +8,7 @@ import { opportunities } from "../schema";
 import { opportunityToDomain, opportunityToDb } from "../mappers";
 import { Opportunity } from "@/domain/entities/opportunity.entity";
 import type { OpportunityRepository, PaginatedResult, PaginationParams } from "@/application/ports";
-
-const DEFAULT_LIMIT = 50;
+import { normalizePagination, requireReturnedRow } from "./helpers";
 
 export class DrizzleOpportunityRepository implements OpportunityRepository {
   constructor(private readonly database: Database = db) {}
@@ -105,12 +104,11 @@ export class DrizzleOpportunityRepository implements OpportunityRepository {
   }
 
   async listOpen(params?: PaginationParams): Promise<PaginatedResult<Opportunity>> {
-    const limit = params?.limit ?? DEFAULT_LIMIT;
-    const cursor = params?.cursor ?? null;
+    const { limit, cursor } = normalizePagination(params, 50);
 
     const conditions = [eq(opportunities.status, "aberta" as const)];
 
-    if (cursor) {
+    if (cursor !== null) {
       conditions.push(lt(opportunities.id, cursor));
     }
 
@@ -118,7 +116,7 @@ export class DrizzleOpportunityRepository implements OpportunityRepository {
       .select()
       .from(opportunities)
       .where(and(...conditions))
-      .orderBy(desc(opportunities.lastMovementAt))
+      .orderBy(desc(opportunities.id))
       .limit(limit + 1);
 
     const hasMore = rows.length > limit;
@@ -172,7 +170,9 @@ export class DrizzleOpportunityRepository implements OpportunityRepository {
       })
       .returning();
 
-    return opportunityToDomain(row);
+    return opportunityToDomain(
+      requireReturnedRow(row, "create", "Opportunity")
+    );
   }
 
   async update(opportunity: Opportunity): Promise<Opportunity> {
@@ -197,7 +197,9 @@ export class DrizzleOpportunityRepository implements OpportunityRepository {
       .where(eq(opportunities.id, opportunity.id))
       .returning();
 
-    return opportunityToDomain(row);
+    return opportunityToDomain(
+      requireReturnedRow(row, "update", "Opportunity")
+    );
   }
 
   async countOpenByOwner(ownerId: number): Promise<number> {

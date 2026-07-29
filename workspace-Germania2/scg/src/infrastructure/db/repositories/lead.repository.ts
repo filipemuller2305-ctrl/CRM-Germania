@@ -4,6 +4,7 @@ import { Lead } from "@/domain/entities/lead.entity";
 import { db, type Database } from "../index";
 import { leadToDb, leadToDomain } from "../mappers";
 import { leads } from "../schema";
+import { requireReturnedRow } from "./helpers";
 
 export class DrizzleLeadRepository implements LeadRepository {
   constructor(private readonly database: Database = db) {}
@@ -46,16 +47,17 @@ export class DrizzleLeadRepository implements LeadRepository {
       .insert(leads)
       .values(data)
       .returning();
-    return leadToDomain(row);
+    return leadToDomain(requireReturnedRow(row, "create", "Lead"));
   }
 
   async update(lead: Lead): Promise<Lead> {
     const data = leadToDb(lead);
+    const { id: _id, createdAt: _createdAt, ...updates } = data;
     const [row] = await this.database
       .update(leads)
-      .set(data)
+      .set(updates)
       .where(eq(leads.id, lead.id))
       .returning();
-    return leadToDomain(row);
+    return leadToDomain(requireReturnedRow(row, "update", "Lead"));
   }
 }

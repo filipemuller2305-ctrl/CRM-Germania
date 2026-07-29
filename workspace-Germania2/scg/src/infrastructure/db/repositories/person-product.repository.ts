@@ -3,15 +3,18 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { eq, and, gte, lte, sql } from "drizzle-orm";
-import { db } from "../index";
+import { db, type Database } from "../index";
 import { personProducts } from "../schema";
 import { personProductToDomain, personProductToDb } from "../mappers";
 import { PersonProduct } from "@/domain/entities/person-product.entity";
 import type { PersonProductRepository } from "@/application/ports";
+import { requireReturnedRow } from "./helpers";
 
 export class DrizzlePersonProductRepository implements PersonProductRepository {
+  constructor(private readonly database: Database = db) {}
+
   async findById(id: number): Promise<PersonProduct | null> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(personProducts)
       .where(eq(personProducts.id, id))
@@ -21,7 +24,7 @@ export class DrizzlePersonProductRepository implements PersonProductRepository {
   }
 
   async findByPersonId(personId: number): Promise<PersonProduct[]> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(personProducts)
       .where(eq(personProducts.personId, personId));
@@ -30,7 +33,7 @@ export class DrizzlePersonProductRepository implements PersonProductRepository {
   }
 
   async findActiveByPersonId(personId: number): Promise<PersonProduct[]> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(personProducts)
       .where(
@@ -60,7 +63,7 @@ export class DrizzlePersonProductRepository implements PersonProductRepository {
     windowEnd.setDate(windowEnd.getDate() + windowDays);
     const endStr = windowEnd.toISOString().split("T")[0];
 
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(personProducts)
       .where(
@@ -77,7 +80,7 @@ export class DrizzlePersonProductRepository implements PersonProductRepository {
   async create(product: PersonProduct): Promise<PersonProduct> {
     const data = personProductToDb(product);
 
-    const [row] = await db
+    const [row] = await this.database
       .insert(personProducts)
       .values({
         personId: data.personId!,
@@ -93,13 +96,15 @@ export class DrizzlePersonProductRepository implements PersonProductRepository {
       })
       .returning();
 
-    return personProductToDomain(row);
+    return personProductToDomain(
+      requireReturnedRow(row, "create", "PersonProduct")
+    );
   }
 
   async update(product: PersonProduct): Promise<PersonProduct> {
     const data = personProductToDb(product);
 
-    const [row] = await db
+    const [row] = await this.database
       .update(personProducts)
       .set({
         policyNumber: data.policyNumber,
@@ -114,6 +119,8 @@ export class DrizzlePersonProductRepository implements PersonProductRepository {
       .where(eq(personProducts.id, product.id))
       .returning();
 
-    return personProductToDomain(row);
+    return personProductToDomain(
+      requireReturnedRow(row, "update", "PersonProduct")
+    );
   }
 }

@@ -8,6 +8,7 @@ import { nextSteps } from "../schema";
 import { nextStepToDomain, nextStepToDb } from "../mappers";
 import { NextStep } from "@/domain/entities/next-step.entity";
 import type { NextStepRepository } from "@/application/ports";
+import { requireReturnedRow } from "./helpers";
 
 function todayISO(): string {
   return new Date().toISOString().split("T")[0];
@@ -106,7 +107,7 @@ export class DrizzleNextStepRepository implements NextStepRepository {
       })
       .returning();
 
-    return nextStepToDomain(row);
+    return nextStepToDomain(requireReturnedRow(row, "create", "NextStep"));
   }
 
   async update(nextStep: NextStep): Promise<NextStep> {
@@ -125,6 +126,6 @@ export class DrizzleNextStepRepository implements NextStepRepository {
       .where(eq(nextSteps.id, nextStep.id))
       .returning();
 
-    return nextStepToDomain(row);
+    return nextStepToDomain(requireReturnedRow(row, "update", "NextStep"));
   }
 }
