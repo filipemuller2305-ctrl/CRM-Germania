@@ -15,8 +15,7 @@ scg/src/
 │   │   ├── lead.entity.ts           ← Entrada e qualificação
 │   │   ├── opportunity.entity.ts    ← Oportunidade comercial
 │   │   ├── scheduled-commercial-return.entity.ts ← Retorno de apólice externa
-│   │   ├── next-step.entity.ts      ← Próximo Passo (INV-02)
-│   │   ├── activity.entity.ts       ← Atividade do consultor
+│   │   ├── activity.entity.ts       ← Agenda e histórico do consultor (INV-02)
 │   │   ├── person-product.entity.ts ← Produto/Seguro da pessoa
 │   │   └── customer-success-stage.entity.ts ← Etapas pós-venda (INV-06)
 │   ├── value-objects/
@@ -43,9 +42,8 @@ scg/src/
 │   │   ├── create-opportunity.usecase.ts
 │   │   └── move-stage.usecase.ts
 │   ├── activity/
-│   │   └── register-activity.usecase.ts
-│   └── next-step/
-│       └── complete-next-step.usecase.ts
+│   │   ├── register-activity.usecase.ts
+│   │   └── complete-activity.usecase.ts
 │
 └── infrastructure/                  ← Adaptadores externos
     ├── bootstrap.ts                 ← Inicialização (chamar 1x no startup)
@@ -59,7 +57,6 @@ scg/src/
     │       ├── person.repository.ts
     │       ├── lead.repository.ts
     │       ├── opportunity.repository.ts
-    │       ├── next-step.repository.ts
     │       ├── activity.repository.ts
     │       ├── person-product.repository.ts
     │       ├── customer-success.repository.ts
@@ -85,12 +82,12 @@ scg/src/
 | INV | Regra | Onde |
 |-----|-------|------|
 | 01 | CPF/CNPJ único | `CpfCnpj` VO + `CreatePersonUseCase` |
-| 02 | Oportunidade aberta exige NextStep | `ConvertLeadUseCase` + `CreateOpportunityUseCase` + `CompleteNextStepUseCase` |
+| 02 | Oportunidade aberta exige Activity agendada | `ConvertLeadUseCase` + `CreateOpportunityUseCase` + `CompleteActivityUseCase` |
 | 03 | Timeline imutável | `TimelineRepository` (INSERT only) + REVOKE no DDL |
 | 04 | Etapa pertence ao pipeline | `OpportunityInvariants.assertStageBelongsToPipeline` |
 | 05 | Perdida exige motivo | `Opportunity.moveToStage()` + `MoveStageUseCase` |
 | 06 | Ganha → CS automático | `OnOpportunityWonHandler` |
-| 07 | Atividade gera NextStep | `RegisterActivityUseCase` (flag generateNextStep) |
+| 07 | Atividade concluída pode agendar a seguinte | `RegisterActivityUseCase` (flag scheduleNextActivity) |
 | 08 | Produto → Cross Sell | `OnProductActivatedHandler` + `CrossSellEngine` |
 | 09 | Renovação → Oportunidade | `RenewalCheckerCron` + `RenewalDetector` |
 | 10 | Renovação perdida → recuperação futura | `ScheduledCommercialReturn` + `CommercialReturnCheckerCron` |
@@ -181,13 +178,13 @@ ProductActivated
 Cron (diário 06:00)
   → RenewalCheckerCron.execute()
     → RenewalDetector.detect()
-    → Cria Opportunity + NextStep
+    → Cria Opportunity + Activity agendada
     → Timeline
     → RenewalApproachingEvent
 
 Cron (diário 07:00)
   → OverdueDetectorCron.execute()
-    → NextStepOverdueEvent × N
+    → ActivityOverdueEvent × N
     → Dashboard destaca atrasados
 ```
 
@@ -215,6 +212,6 @@ Cron (diário 07:00)
 - Os testes locais validam as consultas sem exigir um PostgreSQL externo.
 
 Ainda falta um teste de integração contra PostgreSQL real, executando as
-migrações e validando constraints, índices e rollback. A substituição de
-`NextStep` pelo novo modelo de `Activity` permanece uma alteração de domínio
-separada e não faz parte desta conclusão dos adaptadores.
+migrações e validando constraints, índices e rollback. `Activity` agora
+representa tanto ações agendadas quanto concluídas; atraso é uma condição
+derivada da data, não um novo status.

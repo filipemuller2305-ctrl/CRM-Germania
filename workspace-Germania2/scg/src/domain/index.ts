@@ -20,11 +20,12 @@ export type { LeadProps, CreateLeadInput } from "./entities/lead.entity";
 export { Opportunity, OpportunityValidationError } from "./entities/opportunity.entity";
 export type { OpportunityProps, CreateOpportunityInput } from "./entities/opportunity.entity";
 
-export { NextStep, NextStepValidationError } from "./entities/next-step.entity";
-export type { NextStepProps, CreateNextStepInput } from "./entities/next-step.entity";
-
 export { Activity, ActivityValidationError } from "./entities/activity.entity";
-export type { ActivityProps, CreateActivityInput } from "./entities/activity.entity";
+export type {
+  ActivityProps,
+  RecordActivityInput,
+  ScheduleActivityInput,
+} from "./entities/activity.entity";
 
 export { PersonProduct, PersonProductValidationError } from "./entities/person-product.entity";
 export type { PersonProductProps, CreatePersonProductInput } from "./entities/person-product.entity";
@@ -62,4 +63,4 @@ export type {
 } from "./services/renewal-detector";
 
 export { OpportunityInvariants, InvariantViolationError } from "./services/opportunity-invariants";
-export type { StageRef, NextStepRef } from "./services/opportunity-invariants";
+export type { StageRef, ActivityRef } from "./services/opportunity-invariants";

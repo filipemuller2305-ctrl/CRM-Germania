@@ -114,14 +114,14 @@ export const scheduledCommercialReturnStatusEnum = pgEnum(
   ["pendente", "processado", "cancelado"]
 );
 
-export const nextStepStatusEnum = pgEnum("next_step_status", [
-  "pendente",
-  "concluido",
-  "cancelado",
-  "expirado",
+export const activityStatusEnum = pgEnum("activity_status", [
+  "agendada",
+  "concluida",
+  "cancelada",
 ]);
 
 export const activityTypeEnum = pgEnum("activity_type", [
+  "tarefa",
   "ligacao",
   "whatsapp",
   "email",
@@ -490,32 +490,6 @@ export const scheduledCommercialReturns = pgTable(
   ]
 );
 
-// ─── NEXT STEPS ──────────────────────────────────────────────────────────────
-
-export const nextSteps = pgTable(
-  "next_steps",
-  {
-    id: serial("id").primaryKey(),
-    opportunityId: integer("opportunity_id")
-      .notNull()
-      .references(() => opportunities.id, { onDelete: "cascade" }),
-    ownerId: integer("owner_id").references(() => users.id),
-    description: text("description").notNull(),
-    dueDate: date("due_date").notNull(),
-    dueTime: time("due_time"),
-    objective: text("objective"),
-    status: nextStepStatusEnum("status").notNull().default("pendente"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    completedAt: timestamp("completed_at", { withTimezone: true }),
-  },
-  (table) => [
-    index("idx_ns_opportunity").on(table.opportunityId),
-    index("idx_ns_pending_due").on(table.dueDate),
-    index("idx_ns_owner").on(table.ownerId),
-    index("idx_ns_status").on(table.status),
-  ]
-);
-
 // ─── ACTIVITIES ──────────────────────────────────────────────────────────────
 
 export const activities = pgTable(
@@ -530,15 +504,38 @@ export const activities = pgTable(
     ownerId: integer("owner_id").references(() => users.id),
     type: activityTypeEnum("type").notNull(),
     description: text("description"),
+    objective: text("objective"),
+    status: activityStatusEnum("status").notNull().default("concluida"),
+    scheduledDate: date("scheduled_date"),
+    scheduledTime: time("scheduled_time"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   },
   (table) => [
     index("idx_act_person").on(table.personId),
     index("idx_act_lead").on(table.leadId),
     index("idx_act_opportunity").on(table.opportunityId),
+    index("idx_act_owner").on(table.ownerId),
+    index("idx_act_status").on(table.status),
+    index("idx_act_scheduled_due").on(table.status, table.scheduledDate),
     check(
       "activities_single_process",
       sql`NOT (${table.leadId} IS NOT NULL AND ${table.opportunityId} IS NOT NULL)`
+    ),
+    check(
+      "activities_valid_lifecycle",
+      sql`(
+        (${table.status} = 'agendada' AND ${table.scheduledDate} IS NOT NULL AND ${table.completedAt} IS NULL AND ${table.cancelledAt} IS NULL)
+        OR
+        (${table.status} = 'concluida' AND ${table.completedAt} IS NOT NULL AND ${table.cancelledAt} IS NULL)
+        OR
+        (${table.status} = 'cancelada' AND ${table.completedAt} IS NULL AND ${table.cancelledAt} IS NOT NULL)
+      )`
+    ),
+    check(
+      "activities_scheduled_description",
+      sql`${table.status} <> 'agendada' OR nullif(btrim(${table.description}), '') IS NOT NULL`
     ),
   ]
 );

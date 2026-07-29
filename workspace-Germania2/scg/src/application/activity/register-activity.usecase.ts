@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { Activity } from "@/domain/entities/activity.entity";
-import { NextStep } from "@/domain/entities/next-step.entity";
-import { ActivityRegisteredEvent, NextStepCreatedEvent } from "@/domain/events";
-import { eventBus } from "@/infrastructure/events/event-bus";
+import {
+  ActivityRegisteredEvent,
+  ActivityScheduledEvent,
+  type DomainEvent,
+} from "@/domain/events";
 import { ActivityType } from "@/domain/types";
+import { eventBus } from "@/infrastructure/events/event-bus";
 import type { TransactionManager } from "../ports";
 
 export const registerActivitySchema = z
@@ -13,16 +16,17 @@ export const registerActivitySchema = z
     opportunityId: z.number().int().positive().optional().nullable(),
     type: z.nativeEnum(ActivityType),
     description: z.string().max(5000).optional().nullable(),
-    generateNextStep: z
+    scheduleNextActivity: z
       .object({
         enabled: z.boolean().default(false),
+        type: z.nativeEnum(ActivityType).optional().default(ActivityType.TAREFA),
         description: z.string().min(3).optional(),
-        dueDate: z.string().optional(),
-        dueTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
+        scheduledDate: z.string().optional(),
+        scheduledTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
         objective: z.string().optional().nullable(),
       })
       .optional()
-      .default({ enabled: false }),
+      .default({ enabled: false, type: ActivityType.TAREFA }),
   })
   .superRefine((data, context) => {
     if (data.leadId && data.opportunityId) {
@@ -33,15 +37,15 @@ export const registerActivitySchema = z
       });
     }
     if (
-      data.generateNextStep.enabled &&
+      data.scheduleNextActivity.enabled &&
       (!data.opportunityId ||
-        !data.generateNextStep.description ||
-        !data.generateNextStep.dueDate)
+        !data.scheduleNextActivity.description ||
+        !data.scheduleNextActivity.scheduledDate)
     ) {
       context.addIssue({
         code: "custom",
-        path: ["generateNextStep"],
-        message: "Próximo passo exige Oportunidade, descrição e data",
+        path: ["scheduleNextActivity"],
+        message: "Nova atividade exige Oportunidade, descricao e data",
       });
     }
   });
@@ -51,7 +55,7 @@ export type RegisterActivityInput = z.infer<typeof registerActivitySchema>;
 export interface RegisterActivityResult {
   success: boolean;
   activityId?: number;
-  nextStepId?: number;
+  nextActivityId?: number;
   error?: string;
   errorCode?: "VALIDATION" | "NOT_FOUND" | "INTERNAL";
 }
@@ -77,16 +81,15 @@ export class RegisterActivityUseCase {
       const saved = await this.transaction.run(async (repositories) => {
         if (data.leadId) {
           const lead = await repositories.lead.findById(data.leadId);
-          if (!lead) {
-            throw new ActivityUseCaseError("NOT_FOUND", "Lead não encontrado");
-          }
+          if (!lead) throw new ActivityUseCaseError("NOT_FOUND", "Lead nao encontrado");
           if (lead.personId !== data.personId) {
             throw new ActivityUseCaseError(
               "VALIDATION",
-              "O Lead não pertence à Pessoa informada"
+              "O Lead nao pertence a Pessoa informada"
             );
           }
         }
+
         if (data.opportunityId) {
           const opportunity = await repositories.opportunity.findById(
             data.opportunityId
@@ -94,19 +97,19 @@ export class RegisterActivityUseCase {
           if (!opportunity) {
             throw new ActivityUseCaseError(
               "NOT_FOUND",
-              "Oportunidade não encontrada"
+              "Oportunidade nao encontrada"
             );
           }
           if (opportunity.personId !== data.personId || !opportunity.isOpen) {
             throw new ActivityUseCaseError(
               "VALIDATION",
-              "A Oportunidade precisa pertencer à Pessoa e estar aberta"
+              "A Oportunidade precisa pertencer a Pessoa e estar aberta"
             );
           }
         }
 
         const activity = await repositories.activity.create(
-          Activity.create({
+          Activity.record({
             personId: data.personId,
             leadId: data.leadId,
             opportunityId: data.opportunityId,
@@ -125,44 +128,35 @@ export class RegisterActivityUseCase {
           description: data.description,
         });
 
-        let nextStep = null;
-        if (data.generateNextStep.enabled && data.opportunityId) {
-          nextStep = await repositories.nextStep.create(
-            NextStep.create({
+        let nextActivity: Activity | null = null;
+        if (data.scheduleNextActivity.enabled && data.opportunityId) {
+          nextActivity = await repositories.activity.create(
+            Activity.schedule({
+              personId: data.personId,
               opportunityId: data.opportunityId,
               ownerId: actorId,
-              description: data.generateNextStep.description!,
-              dueDate: data.generateNextStep.dueDate!,
-              dueTime: data.generateNextStep.dueTime,
-              objective: data.generateNextStep.objective,
+              type: data.scheduleNextActivity.type,
+              description: data.scheduleNextActivity.description!,
+              scheduledDate: data.scheduleNextActivity.scheduledDate!,
+              scheduledTime: data.scheduleNextActivity.scheduledTime,
+              objective: data.scheduleNextActivity.objective,
             })
           );
           await repositories.timeline.add({
             personId: data.personId,
             opportunityId: data.opportunityId,
             actorId,
-            type: "next_step_created",
-            title: "Próximo passo definido",
-            description: nextStep.description,
+            type: "activity_scheduled",
+            title: "Nova atividade agendada",
+            description: nextActivity.description,
             metadata: { generatedFromActivity: activity.id },
           });
         }
-        return { activity, nextStep };
+
+        return { activity, nextActivity };
       });
 
-      if (saved.nextStep && data.opportunityId) {
-        await eventBus.emit(
-          new NextStepCreatedEvent(
-            saved.nextStep.id,
-            data.opportunityId,
-            data.personId,
-            saved.nextStep.dueDate,
-            saved.nextStep.description,
-            actorId
-          )
-        );
-      }
-      await eventBus.emit(
+      const events: DomainEvent[] = [
         new ActivityRegisteredEvent(
           saved.activity.id,
           data.personId,
@@ -170,12 +164,26 @@ export class RegisterActivityUseCase {
           data.type,
           data.description ?? null,
           actorId
-        )
-      );
+        ),
+      ];
+      if (saved.nextActivity) {
+        events.push(
+          new ActivityScheduledEvent(
+            saved.nextActivity.id,
+            saved.nextActivity.opportunityId,
+            data.personId,
+            saved.nextActivity.scheduledDate!,
+            saved.nextActivity.description!,
+            actorId
+          )
+        );
+      }
+      await eventBus.emitAll(events);
+
       return {
         success: true,
         activityId: saved.activity.id,
-        nextStepId: saved.nextStep?.id,
+        nextActivityId: saved.nextActivity?.id,
       };
     } catch (error) {
       if (error instanceof ActivityUseCaseError) {
@@ -185,12 +193,7 @@ export class RegisterActivityUseCase {
           errorCode: error.code,
         };
       }
-      if (
-        error instanceof Error &&
-        ["ActivityValidationError", "NextStepValidationError"].includes(
-          error.name
-        )
-      ) {
+      if (error instanceof Error && error.name === "ActivityValidationError") {
         return {
           success: false,
           error: error.message,

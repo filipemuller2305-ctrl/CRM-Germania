@@ -129,16 +129,16 @@ export const ScheduledCommercialReturnStatus = {
 export type ScheduledCommercialReturnStatus =
   (typeof ScheduledCommercialReturnStatus)[keyof typeof ScheduledCommercialReturnStatus];
 
-export const NextStepStatus = {
-  PENDENTE: "pendente",
-  CONCLUIDO: "concluido",
-  CANCELADO: "cancelado",
-  EXPIRADO: "expirado",
+export const ActivityStatus = {
+  AGENDADA: "agendada",
+  CONCLUIDA: "concluida",
+  CANCELADA: "cancelada",
 } as const;
-export type NextStepStatus =
-  (typeof NextStepStatus)[keyof typeof NextStepStatus];
+export type ActivityStatus =
+  (typeof ActivityStatus)[keyof typeof ActivityStatus];
 
 export const ActivityType = {
+  TAREFA: "tarefa",
   LIGACAO: "ligacao",
   WHATSAPP: "whatsapp",
   EMAIL: "email",
@@ -215,9 +215,9 @@ export const TimelineEventType = {
   LEAD_ARCHIVED: "lead_archived",
   OPPORTUNITY_CREATED: "opportunity_created",
   STAGE_CHANGE: "stage_change",
-  NEXT_STEP_CREATED: "next_step_created",
-  NEXT_STEP_DONE: "next_step_done",
-  NEXT_STEP_OVERDUE: "next_step_overdue",
+  ACTIVITY_SCHEDULED: "activity_scheduled",
+  ACTIVITY_COMPLETED: "activity_completed",
+  ACTIVITY_OVERDUE: "activity_overdue",
   ACTIVITY_REGISTERED: "activity_registered",
   PROPOSAL_SENT: "proposal_sent",
   FOLLOW_UP: "follow_up",
