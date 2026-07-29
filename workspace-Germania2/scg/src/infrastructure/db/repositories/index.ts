@@ -15,6 +15,7 @@ import { DrizzleCrossSellRepository } from "./cross-sell.repository";
 import { DrizzlePipelineRepository } from "./pipeline.repository";
 import { DrizzleUserRepository } from "./user.repository";
 import { DrizzleScheduledCommercialReturnRepository } from "./scheduled-commercial-return.repository";
+import { db, type Database } from "../index";
 import type {
   PersonRepository,
   LeadRepository,
@@ -52,27 +53,31 @@ export interface Repositories {
 
 let _instance: Repositories | null = null;
 
+export function createRepositories(database: Database = db): Repositories {
+  return {
+    person: new DrizzlePersonRepository(database),
+    lead: new DrizzleLeadRepository(database),
+    opportunity: new DrizzleOpportunityRepository(database),
+    nextStep: new DrizzleNextStepRepository(database),
+    activity: new DrizzleActivityRepository(database),
+    personProduct: new DrizzlePersonProductRepository(database),
+    customerSuccess: new DrizzleCustomerSuccessRepository(database),
+    timeline: new DrizzleTimelineRepository(database),
+    crossSell: new DrizzleCrossSellRepository(database),
+    pipeline: new DrizzlePipelineRepository(database),
+    user: new DrizzleUserRepository(database),
+    scheduledCommercialReturn:
+      new DrizzleScheduledCommercialReturnRepository(database),
+  };
+}
+
 /**
  * Retorna a instância singleton de todos os repositórios.
  * Uso: `const repos = getRepositories();`
  */
 export function getRepositories(): Repositories {
   if (!_instance) {
-    _instance = {
-      person: new DrizzlePersonRepository(),
-      lead: new DrizzleLeadRepository(),
-      opportunity: new DrizzleOpportunityRepository(),
-      nextStep: new DrizzleNextStepRepository(),
-      activity: new DrizzleActivityRepository(),
-      personProduct: new DrizzlePersonProductRepository(),
-      customerSuccess: new DrizzleCustomerSuccessRepository(),
-      timeline: new DrizzleTimelineRepository(),
-      crossSell: new DrizzleCrossSellRepository(),
-      pipeline: new DrizzlePipelineRepository(),
-      user: new DrizzleUserRepository(),
-      scheduledCommercialReturn:
-        new DrizzleScheduledCommercialReturnRepository(),
-    };
+    _instance = createRepositories();
   }
   return _instance;
 }

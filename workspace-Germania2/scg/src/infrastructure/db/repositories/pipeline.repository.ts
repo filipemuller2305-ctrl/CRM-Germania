@@ -3,13 +3,15 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { eq, asc } from "drizzle-orm";
-import { db } from "../index";
+import { db, type Database } from "../index";
 import { pipelines, pipelineStages } from "../schema";
 import type { PipelineRepository, StageData } from "@/application/ports";
 
 export class DrizzlePipelineRepository implements PipelineRepository {
+  constructor(private readonly database: Database = db) {}
+
   async getStageById(stageId: number): Promise<StageData | null> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(pipelineStages)
       .where(eq(pipelineStages.id, stageId))
@@ -28,7 +30,7 @@ export class DrizzlePipelineRepository implements PipelineRepository {
   }
 
   async getStagesByPipeline(pipelineId: number): Promise<StageData[]> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(pipelineStages)
       .where(eq(pipelineStages.pipelineId, pipelineId))
@@ -45,7 +47,7 @@ export class DrizzlePipelineRepository implements PipelineRepository {
   }
 
   async getDefaultPipeline(): Promise<{ id: number; name: string } | null> {
-    const rows = await db
+    const rows = await this.database
       .select({ id: pipelines.id, name: pipelines.name })
       .from(pipelines)
       .where(eq(pipelines.isDefault, true))
@@ -53,7 +55,7 @@ export class DrizzlePipelineRepository implements PipelineRepository {
 
     // Fallback: se não tem default, pega o primeiro
     if (!rows[0]) {
-      const fallback = await db
+      const fallback = await this.database
         .select({ id: pipelines.id, name: pipelines.name })
         .from(pipelines)
         .limit(1);

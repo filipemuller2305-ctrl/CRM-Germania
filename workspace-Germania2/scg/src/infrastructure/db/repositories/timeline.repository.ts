@@ -3,12 +3,15 @@
 // INV-03: INSERT ONLY — nunca UPDATE ou DELETE
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { eq, desc, lt, sql } from "drizzle-orm";
+import { and, eq, desc, lt, sql } from "drizzle-orm";
 import { db, type Database } from "../index";
 import { timelineEvents } from "../schema";
-import type { TimelineRepository, TimelineEventInput, PaginatedResult, PaginationParams } from "@/application/ports";
-
-const DEFAULT_LIMIT = 30;
+import type {
+  TimelineRepository,
+  TimelineEventInput,
+  PaginationParams,
+} from "@/application/ports";
+import { normalizePagination } from "./helpers";
 
 export class DrizzleTimelineRepository implements TimelineRepository {
   constructor(private readonly database: Database = db) {}
@@ -38,13 +41,12 @@ export class DrizzleTimelineRepository implements TimelineRepository {
   async findByPersonId(
     personId: number,
     pagination?: PaginationParams
-  ): Promise<PaginatedResult<any>> {
-    const limit = pagination?.limit ?? DEFAULT_LIMIT;
-    const cursor = pagination?.cursor ?? null;
+  ): ReturnType<TimelineRepository["findByPersonId"]> {
+    const { limit, cursor } = normalizePagination(pagination, 30);
 
     const conditions = [eq(timelineEvents.personId, personId)];
 
-    if (cursor) {
+    if (cursor !== null) {
       conditions.push(lt(timelineEvents.id, cursor));
     }
 
@@ -52,6 +54,7 @@ export class DrizzleTimelineRepository implements TimelineRepository {
       .select({
         id: timelineEvents.id,
         personId: timelineEvents.personId,
+        leadId: timelineEvents.leadId,
         opportunityId: timelineEvents.opportunityId,
         actorId: timelineEvents.actorId,
         type: timelineEvents.type,
@@ -61,8 +64,8 @@ export class DrizzleTimelineRepository implements TimelineRepository {
         createdAt: timelineEvents.createdAt,
       })
       .from(timelineEvents)
-      .where(sql`${timelineEvents.personId} = ${personId}${cursor ? sql` AND ${timelineEvents.id} < ${cursor}` : sql``}`)
-      .orderBy(desc(timelineEvents.createdAt))
+      .where(and(...conditions))
+      .orderBy(desc(timelineEvents.id))
       .limit(limit + 1);
 
     const hasMore = rows.length > limit;

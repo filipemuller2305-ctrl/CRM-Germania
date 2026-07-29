@@ -195,10 +195,26 @@ Cron (diário 07:00)
 
 ## Próximos Passos para Completar o Sistema
 
-1. **Repositórios Drizzle** — implementar `ports.ts` com queries reais
+1. ✅ **Repositórios Drizzle** — ports implementados com queries reais, conexão injetável e suporte transacional
 2. **Server Actions** — expor use cases como actions do Next.js
 3. **Autenticação** — NextAuth v5 + middleware RBAC
 4. **Kanban DnD** — integrar `@dnd-kit/core` + `moveOpportunityStage` action
 5. **Dashboard** — consumir queries existentes + dados de overdue
 6. **ERP Agger** — cliente HTTP em `infrastructure/erp/`
-7. **Testes** — unit tests para entities + domain services (zero deps!)
+7. **Testes** — ampliar cobertura para integração com PostgreSQL real
+
+### Estado dos repositórios Drizzle
+
+- Todos os contratos atuais de `ports.ts` possuem adaptadores Drizzle.
+- A fábrica `createRepositories(database)` permite reutilizar os mesmos
+  adaptadores com a conexão principal, em testes e dentro de transações.
+- Paginações por cursor usam ordenação determinística por `id`.
+- Escritas com `RETURNING` falham explicitamente quando nenhuma linha é
+  devolvida.
+- A Timeline continua sendo somente de inserção e agora retorna dados tipados.
+- Os testes locais validam as consultas sem exigir um PostgreSQL externo.
+
+Ainda falta um teste de integração contra PostgreSQL real, executando as
+migrações e validando constraints, índices e rollback. A substituição de
+`NextStep` pelo novo modelo de `Activity` permanece uma alteração de domínio
+separada e não faz parte desta conclusão dos adaptadores.

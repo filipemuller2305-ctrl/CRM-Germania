@@ -8,8 +8,7 @@ import { people } from "../schema";
 import { personToDomain, personToDb } from "../mappers";
 import { Person } from "@/domain/entities/person.entity";
 import type { PersonRepository, PaginatedResult, PaginationParams } from "@/application/ports";
-
-const DEFAULT_LIMIT = 20;
+import { normalizePagination, requireReturnedRow } from "./helpers";
 
 export class DrizzlePersonRepository implements PersonRepository {
   constructor(private readonly database: Database = db) {}
@@ -25,10 +24,11 @@ export class DrizzlePersonRepository implements PersonRepository {
   }
 
   async findByDocument(document: string): Promise<Person | null> {
+    const normalizedDocument = document.replace(/\D/g, "");
     const rows = await this.database
       .select()
       .from(people)
-      .where(eq(people.document, document))
+      .where(eq(people.document, normalizedDocument))
       .limit(1);
 
     return rows[0] ? personToDomain(rows[0]) : null;
@@ -60,25 +60,24 @@ export class DrizzlePersonRepository implements PersonRepository {
     search?: string;
     pagination?: PaginationParams;
   }): Promise<PaginatedResult<Person>> {
-    const limit = params.pagination?.limit ?? DEFAULT_LIMIT;
-    const cursor = params.pagination?.cursor ?? null;
+    const { limit, cursor } = normalizePagination(params.pagination);
 
     // Constrói condições WHERE
-    const conditions = [];
+    const filterConditions = [];
 
     if (params.status) {
-      conditions.push(eq(people.status, params.status as any));
+      filterConditions.push(eq(people.status, params.status as any));
     }
 
     if (params.relationshipOwnerId) {
-      conditions.push(
+      filterConditions.push(
         eq(people.relationshipOwnerId, params.relationshipOwnerId)
       );
     }
 
     if (params.search && params.search.trim().length > 0) {
       const term = `%${params.search.trim()}%`;
-      conditions.push(
+      filterConditions.push(
         or(
           ilike(people.name, term),
           ilike(people.email, term),
@@ -89,18 +88,20 @@ export class DrizzlePersonRepository implements PersonRepository {
     }
 
     // Paginação por cursor (id < cursor para ordem DESC)
-    if (cursor) {
-      conditions.push(lt(people.id, cursor));
+    const pageConditions = [...filterConditions];
+    if (cursor !== null) {
+      pageConditions.push(lt(people.id, cursor));
     }
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const whereClause =
+      pageConditions.length > 0 ? and(...pageConditions) : undefined;
 
     // Busca dados + 1 extra para saber se tem mais
     const rows = await this.database
       .select()
       .from(people)
       .where(whereClause)
-      .orderBy(desc(people.createdAt))
+      .orderBy(desc(people.id))
       .limit(limit + 1);
 
     const hasMore = rows.length > limit;
@@ -112,8 +113,8 @@ export class DrizzlePersonRepository implements PersonRepository {
       .select({ count: sql<number>`count(*)::int` })
       .from(people)
       .where(
-        conditions.filter((c) => c !== undefined).length > 0
-          ? and(...conditions.filter((c) => c !== undefined))
+        filterConditions.length > 0
+          ? and(...filterConditions)
           : undefined
       );
 
@@ -144,7 +145,7 @@ export class DrizzlePersonRepository implements PersonRepository {
       })
       .returning();
 
-    return personToDomain(row);
+    return personToDomain(requireReturnedRow(row, "create", "Person"));
   }
 
   async update(person: Person): Promise<Person> {
@@ -168,6 +169,6 @@ export class DrizzlePersonRepository implements PersonRepository {
       .where(eq(people.id, person.id))
       .returning();
 
-    return personToDomain(row);
+    return personToDomain(requireReturnedRow(row, "update", "Person"));
   }
 }

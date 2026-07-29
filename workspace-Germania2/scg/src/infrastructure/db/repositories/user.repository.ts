@@ -3,13 +3,15 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { eq, asc } from "drizzle-orm";
-import { db } from "../index";
+import { db, type Database } from "../index";
 import { users } from "../schema";
 import type { UserRepository, UserData } from "@/application/ports";
 
 export class DrizzleUserRepository implements UserRepository {
+  constructor(private readonly database: Database = db) {}
+
   async findById(id: number): Promise<UserData | null> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(users)
       .where(eq(users.id, id))
@@ -27,7 +29,7 @@ export class DrizzleUserRepository implements UserRepository {
   }
 
   async findByEmail(email: string): Promise<UserData | null> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(users)
       .where(eq(users.email, email.toLowerCase()))
@@ -45,7 +47,7 @@ export class DrizzleUserRepository implements UserRepository {
   }
 
   async list(): Promise<UserData[]> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(users)
       .where(eq(users.isActive, true))

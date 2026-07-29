@@ -8,8 +8,7 @@ import { activities } from "../schema";
 import { activityToDomain, activityToDb } from "../mappers";
 import { Activity } from "@/domain/entities/activity.entity";
 import type { ActivityRepository, PaginatedResult, PaginationParams } from "@/application/ports";
-
-const DEFAULT_LIMIT = 20;
+import { normalizePagination, requireReturnedRow } from "./helpers";
 
 export class DrizzleActivityRepository implements ActivityRepository {
   constructor(private readonly database: Database = db) {}
@@ -28,12 +27,11 @@ export class DrizzleActivityRepository implements ActivityRepository {
     personId: number,
     pagination?: PaginationParams
   ): Promise<PaginatedResult<Activity>> {
-    const limit = pagination?.limit ?? DEFAULT_LIMIT;
-    const cursor = pagination?.cursor ?? null;
+    const { limit, cursor } = normalizePagination(pagination);
 
     const conditions = [eq(activities.personId, personId)];
 
-    if (cursor) {
+    if (cursor !== null) {
       conditions.push(lt(activities.id, cursor));
     }
 
@@ -41,7 +39,7 @@ export class DrizzleActivityRepository implements ActivityRepository {
       .select()
       .from(activities)
       .where(and(...conditions))
-      .orderBy(desc(activities.createdAt))
+      .orderBy(desc(activities.id))
       .limit(limit + 1);
 
     const hasMore = rows.length > limit;
@@ -76,6 +74,6 @@ export class DrizzleActivityRepository implements ActivityRepository {
       })
       .returning();
 
-    return activityToDomain(row);
+    return activityToDomain(requireReturnedRow(row, "create", "Activity"));
   }
 }

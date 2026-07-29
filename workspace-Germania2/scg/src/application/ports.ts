@@ -146,6 +146,16 @@ export interface TimelineEventInput {
   metadata?: Record<string, unknown> | null;
 }
 
+export interface TimelineEventData extends TimelineEventInput {
+  id: number;
+  leadId: number | null;
+  opportunityId: number | null;
+  actorId: number | null;
+  description: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: Date;
+}
+
 // ─── TRANSACTION ────────────────────────────────────────────────────────────
 
 export interface TransactionRepositories {
@@ -167,12 +177,16 @@ export interface TransactionManager {
 export interface TimelineRepository {
   /** INSERT ONLY — nunca update ou delete (INV-03) */
   add(event: TimelineEventInput): Promise<void>;
-  findByPersonId(personId: number, pagination?: PaginationParams): Promise<PaginatedResult<any>>;
+  findByPersonId(
+    personId: number,
+    pagination?: PaginationParams
+  ): Promise<PaginatedResult<TimelineEventData>>;
 }
 
 // ─── CROSS SELL REPOSITORY ───────────────────────────────────────────────────
 
 export interface CrossSellSuggestionData {
+  id: number;
   personId: number;
   productTypeId: number;
   reason: string;
@@ -180,11 +194,16 @@ export interface CrossSellSuggestionData {
   opportunityId?: number | null;
 }
 
+export type CreateCrossSellSuggestionData = Omit<
+  CrossSellSuggestionData,
+  "id"
+>;
+
 export interface CrossSellRepository {
   findByPersonId(personId: number): Promise<CrossSellSuggestionData[]>;
   findSuggested(): Promise<CrossSellSuggestionData[]>;
   findSuggestedProductTypeIds(personId: number): Promise<number[]>;
-  create(data: CrossSellSuggestionData): Promise<{ id: number }>;
+  create(data: CreateCrossSellSuggestionData): Promise<{ id: number }>;
   updateStatus(id: number, status: string, opportunityId?: number): Promise<void>;
 }
 

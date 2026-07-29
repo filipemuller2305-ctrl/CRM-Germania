@@ -3,15 +3,18 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { eq, and, asc } from "drizzle-orm";
-import { db } from "../index";
+import { db, type Database } from "../index";
 import { customerSuccessStages } from "../schema";
 import { csStageToDomain, csStageToDb } from "../mappers";
 import { CustomerSuccessStage } from "@/domain/entities/customer-success-stage.entity";
 import type { CustomerSuccessRepository } from "@/application/ports";
+import { requireReturnedRow, requireReturnedRows } from "./helpers";
 
 export class DrizzleCustomerSuccessRepository implements CustomerSuccessRepository {
+  constructor(private readonly database: Database = db) {}
+
   async findByPersonId(personId: number): Promise<CustomerSuccessStage[]> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(customerSuccessStages)
       .where(eq(customerSuccessStages.personId, personId))
@@ -21,7 +24,7 @@ export class DrizzleCustomerSuccessRepository implements CustomerSuccessReposito
   }
 
   async findByOpportunityId(opportunityId: number): Promise<CustomerSuccessStage[]> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(customerSuccessStages)
       .where(eq(customerSuccessStages.opportunityId, opportunityId))
@@ -31,7 +34,7 @@ export class DrizzleCustomerSuccessRepository implements CustomerSuccessReposito
   }
 
   async findPending(): Promise<CustomerSuccessStage[]> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(customerSuccessStages)
       .where(eq(customerSuccessStages.status, "pendente"))
@@ -43,7 +46,7 @@ export class DrizzleCustomerSuccessRepository implements CustomerSuccessReposito
   async create(stage: CustomerSuccessStage): Promise<CustomerSuccessStage> {
     const data = csStageToDb(stage);
 
-    const [row] = await db
+    const [row] = await this.database
       .insert(customerSuccessStages)
       .values({
         personId: data.personId!,
@@ -56,7 +59,9 @@ export class DrizzleCustomerSuccessRepository implements CustomerSuccessReposito
       })
       .returning();
 
-    return csStageToDomain(row);
+    return csStageToDomain(
+      requireReturnedRow(row, "create", "CustomerSuccessStage")
+    );
   }
 
   async createMany(stages: CustomerSuccessStage[]): Promise<CustomerSuccessStage[]> {
@@ -75,18 +80,23 @@ export class DrizzleCustomerSuccessRepository implements CustomerSuccessReposito
       };
     });
 
-    const rows = await db
+    const rows = await this.database
       .insert(customerSuccessStages)
       .values(values)
       .returning();
 
-    return rows.map(csStageToDomain);
+    return requireReturnedRows(
+      rows,
+      stages.length,
+      "createMany",
+      "CustomerSuccessStage"
+    ).map(csStageToDomain);
   }
 
   async update(stage: CustomerSuccessStage): Promise<CustomerSuccessStage> {
     const data = csStageToDb(stage);
 
-    const [row] = await db
+    const [row] = await this.database
       .update(customerSuccessStages)
       .set({
         status: data.status as any,
@@ -97,6 +107,8 @@ export class DrizzleCustomerSuccessRepository implements CustomerSuccessReposito
       .where(eq(customerSuccessStages.id, stage.id))
       .returning();
 
-    return csStageToDomain(row);
+    return csStageToDomain(
+      requireReturnedRow(row, "update", "CustomerSuccessStage")
+    );
   }
 }

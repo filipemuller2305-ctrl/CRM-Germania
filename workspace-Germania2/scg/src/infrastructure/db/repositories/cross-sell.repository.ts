@@ -3,19 +3,27 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { eq, and, desc } from "drizzle-orm";
-import { db } from "../index";
+import { db, type Database } from "../index";
 import { crossSellSuggestions } from "../schema";
-import type { CrossSellRepository, CrossSellSuggestionData } from "@/application/ports";
+import type {
+  CreateCrossSellSuggestionData,
+  CrossSellRepository,
+  CrossSellSuggestionData,
+} from "@/application/ports";
+import { requireReturnedRow } from "./helpers";
 
 export class DrizzleCrossSellRepository implements CrossSellRepository {
+  constructor(private readonly database: Database = db) {}
+
   async findByPersonId(personId: number): Promise<CrossSellSuggestionData[]> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(crossSellSuggestions)
       .where(eq(crossSellSuggestions.personId, personId))
       .orderBy(desc(crossSellSuggestions.createdAt));
 
     return rows.map((r) => ({
+      id: r.id,
       personId: r.personId,
       productTypeId: r.productTypeId,
       reason: r.reason ?? "",
@@ -25,13 +33,14 @@ export class DrizzleCrossSellRepository implements CrossSellRepository {
   }
 
   async findSuggested(): Promise<CrossSellSuggestionData[]> {
-    const rows = await db
+    const rows = await this.database
       .select()
       .from(crossSellSuggestions)
       .where(eq(crossSellSuggestions.status, "sugerida"))
       .orderBy(desc(crossSellSuggestions.createdAt));
 
     return rows.map((r) => ({
+      id: r.id,
       personId: r.personId,
       productTypeId: r.productTypeId,
       reason: r.reason ?? "",
@@ -45,7 +54,7 @@ export class DrizzleCrossSellRepository implements CrossSellRepository {
    * Usado para evitar sugestões duplicadas.
    */
   async findSuggestedProductTypeIds(personId: number): Promise<number[]> {
-    const rows = await db
+    const rows = await this.database
       .select({ productTypeId: crossSellSuggestions.productTypeId })
       .from(crossSellSuggestions)
       .where(
@@ -58,8 +67,8 @@ export class DrizzleCrossSellRepository implements CrossSellRepository {
     return rows.map((r) => r.productTypeId);
   }
 
-  async create(data: CrossSellSuggestionData): Promise<{ id: number }> {
-    const [row] = await db
+  async create(data: CreateCrossSellSuggestionData): Promise<{ id: number }> {
+    const [row] = await this.database
       .insert(crossSellSuggestions)
       .values({
         personId: data.personId,
@@ -70,7 +79,9 @@ export class DrizzleCrossSellRepository implements CrossSellRepository {
       })
       .returning({ id: crossSellSuggestions.id });
 
-    return { id: row.id };
+    return {
+      id: requireReturnedRow(row, "create", "CrossSellSuggestion").id,
+    };
   }
 
   async updateStatus(
@@ -78,13 +89,16 @@ export class DrizzleCrossSellRepository implements CrossSellRepository {
     status: string,
     opportunityId?: number
   ): Promise<void> {
-    await db
+    const [row] = await this.database
       .update(crossSellSuggestions)
       .set({
         status: status as any,
         opportunityId: opportunityId ?? null,
         updatedAt: new Date(),
       })
-      .where(eq(crossSellSuggestions.id, id));
+      .where(eq(crossSellSuggestions.id, id))
+      .returning({ id: crossSellSuggestions.id });
+
+    requireReturnedRow(row, "updateStatus", "CrossSellSuggestion");
   }
 }

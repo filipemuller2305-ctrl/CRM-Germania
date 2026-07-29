@@ -7,6 +7,7 @@ import {
   scheduledCommercialReturnToDb,
   scheduledCommercialReturnToDomain,
 } from "../mappers";
+import { requireReturnedRow } from "./helpers";
 
 function dateString(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -65,7 +66,9 @@ export class DrizzleScheduledCommercialReturnRepository
       .insert(scheduledCommercialReturns)
       .values(scheduledCommercialReturnToDb(commercialReturn))
       .returning();
-    return scheduledCommercialReturnToDomain(row);
+    return scheduledCommercialReturnToDomain(
+      requireReturnedRow(row, "create", "ScheduledCommercialReturn")
+    );
   }
 
   async update(
@@ -82,6 +85,8 @@ export class DrizzleScheduledCommercialReturnRepository
       })
       .where(eq(scheduledCommercialReturns.id, commercialReturn.id))
       .returning();
-    return scheduledCommercialReturnToDomain(row);
+    return scheduledCommercialReturnToDomain(
+      requireReturnedRow(row, "update", "ScheduledCommercialReturn")
+    );
   }
 }
