@@ -24,7 +24,7 @@ import {
 } from "@/data/scg-data";
 import { scgReducer, type ScgState } from "@/data/scg-store-core";
 
-const STORAGE_KEY = "scg-germania-presentation-v1";
+const STORAGE_KEY = "scg-germania-presentation-v2";
 
 type CreateLeadInput = {
   personId?: string;
