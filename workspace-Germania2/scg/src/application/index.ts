@@ -25,7 +25,7 @@ export {
   registerActivitySchema,
 } from "./activity/register-activity.usecase";
 export {
-  CompleteNextStepUseCase,
-  completeNextStepSchema,
-} from "./next-step/complete-next-step.usecase";
+  CompleteActivityUseCase,
+  completeActivitySchema,
+} from "./activity/complete-activity.usecase";
 export { getUseCases } from "./use-cases-factory";

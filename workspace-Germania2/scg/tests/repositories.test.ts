@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pg-proxy";
 import { Person } from "../src/domain/entities/person.entity";
 import type { Database } from "../src/infrastructure/db";
 import * as schema from "../src/infrastructure/db/schema";
+import { DrizzleActivityRepository } from "../src/infrastructure/db/repositories/activity.repository";
 import { DrizzleCrossSellRepository } from "../src/infrastructure/db/repositories/cross-sell.repository";
 import {
   MAX_PAGE_LIMIT,
@@ -105,6 +106,21 @@ test("Cross Sell usa a conexao injetada", async () => {
   assert.deepEqual(result, []);
   assert.equal(queries.length, 1);
   assert.match(queries[0].sql, /from "cross_sell_suggestions"/i);
+});
+
+test("Activity consulta atrasos sem criar status expirado", async () => {
+  const queries: CapturedQuery[] = [];
+  const repository = new DrizzleActivityRepository(createDatabase(queries));
+
+  const result = await repository.findOverdue(
+    new Date("2026-08-15T12:00:00-03:00")
+  );
+
+  assert.deepEqual(result, []);
+  assert.equal(queries.length, 1);
+  assert.match(queries[0].sql, /from "activities"/i);
+  assert.ok(queries[0].params.includes("agendada"));
+  assert.ok(queries[0].params.includes("2026-08-15"));
 });
 
 test("TransactionManager entrega repositorios ligados a mesma transacao", async () => {

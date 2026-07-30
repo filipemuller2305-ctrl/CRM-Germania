@@ -1,7 +1,8 @@
-import { NextStep } from "@/domain/entities/next-step.entity";
+import { Activity } from "@/domain/entities/activity.entity";
 import { Opportunity } from "@/domain/entities/opportunity.entity";
 import {
   ContactSource,
+  ActivityType,
   EntryChannel,
   OpportunityType,
 } from "@/domain/types";
@@ -100,17 +101,19 @@ export class CommercialReturnCheckerCron {
           const savedOpportunity =
             await repositories.opportunity.create(opportunity);
 
-          const nextStep = NextStep.create({
+          const activity = Activity.schedule({
+            personId: current.personId,
             opportunityId: savedOpportunity.id,
             ownerId: current.ownerId,
+            type: ActivityType.TAREFA,
             description: `Retomar contato com ${
               person?.name ?? `Pessoa ${current.personId}`
             }`,
-            dueDate: referenceDate,
+            scheduledDate: referenceDate,
             objective:
               "Iniciar a recuperação 45 dias antes do vencimento externo",
           });
-          await repositories.nextStep.create(nextStep);
+          await repositories.activity.create(activity);
 
           current.markProcessed(savedOpportunity.id);
           await repositories.scheduledCommercialReturn.update(current);

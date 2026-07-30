@@ -6,7 +6,6 @@
 import { DrizzlePersonRepository } from "./person.repository";
 import { DrizzleLeadRepository } from "./lead.repository";
 import { DrizzleOpportunityRepository } from "./opportunity.repository";
-import { DrizzleNextStepRepository } from "./next-step.repository";
 import { DrizzleActivityRepository } from "./activity.repository";
 import { DrizzlePersonProductRepository } from "./person-product.repository";
 import { DrizzleCustomerSuccessRepository } from "./customer-success.repository";
@@ -20,7 +19,6 @@ import type {
   PersonRepository,
   LeadRepository,
   OpportunityRepository,
-  NextStepRepository,
   ActivityRepository,
   PersonProductRepository,
   CustomerSuccessRepository,
@@ -37,7 +35,6 @@ export interface Repositories {
   person: PersonRepository;
   lead: LeadRepository;
   opportunity: OpportunityRepository;
-  nextStep: NextStepRepository;
   activity: ActivityRepository;
   personProduct: PersonProductRepository;
   customerSuccess: CustomerSuccessRepository;
@@ -58,7 +55,6 @@ export function createRepositories(database: Database = db): Repositories {
     person: new DrizzlePersonRepository(database),
     lead: new DrizzleLeadRepository(database),
     opportunity: new DrizzleOpportunityRepository(database),
-    nextStep: new DrizzleNextStepRepository(database),
     activity: new DrizzleActivityRepository(database),
     personProduct: new DrizzlePersonProductRepository(database),
     customerSuccess: new DrizzleCustomerSuccessRepository(database),
@@ -88,7 +84,6 @@ export {
   DrizzlePersonRepository,
   DrizzleLeadRepository,
   DrizzleOpportunityRepository,
-  DrizzleNextStepRepository,
   DrizzleActivityRepository,
   DrizzlePersonProductRepository,
   DrizzleCustomerSuccessRepository,

@@ -5,9 +5,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { z } from "zod";
-import { NextStep } from "@/domain/entities/next-step.entity";
+import { Activity } from "@/domain/entities/activity.entity";
 import { Opportunity } from "@/domain/entities/opportunity.entity";
-import { OpportunityType } from "@/domain/types";
+import { ActivityType, OpportunityType } from "@/domain/types";
 import type { PipelineRepository, TransactionManager } from "../ports";
 
 export const convertLeadSchema = z.object({
@@ -19,10 +19,11 @@ export const convertLeadSchema = z.object({
   estimatedValue: z.union([z.number(), z.string()]).optional().nullable(),
   probability: z.number().min(0).max(100).optional(),
   notes: z.string().max(5000).optional().nullable(),
-  nextStep: z.object({
+  nextActivity: z.object({
+    type: z.nativeEnum(ActivityType).optional().default(ActivityType.TAREFA),
     description: z.string().min(3),
-    dueDate: z.string().min(1),
-    dueTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
+    scheduledDate: z.string().min(1),
+    scheduledTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
     objective: z.string().optional().nullable(),
   }),
 });
@@ -32,7 +33,7 @@ export type ConvertLeadInput = z.infer<typeof convertLeadSchema>;
 export interface ConvertLeadResult {
   success: boolean;
   opportunityId?: number;
-  nextStepId?: number;
+  activityId?: number;
   error?: string;
   errorCode?: "VALIDATION" | "NOT_FOUND" | "CONFLICT" | "INTERNAL";
 }
@@ -116,15 +117,17 @@ export class ConvertLeadUseCase {
         const savedOpportunity =
           await repositories.opportunity.create(opportunity);
 
-        const nextStep = NextStep.create({
+        const activity = Activity.schedule({
+          personId: lead.personId,
           opportunityId: savedOpportunity.id,
           ownerId: parsed.data.ownerId,
-          description: parsed.data.nextStep.description,
-          dueDate: parsed.data.nextStep.dueDate,
-          dueTime: parsed.data.nextStep.dueTime,
-          objective: parsed.data.nextStep.objective,
+          type: parsed.data.nextActivity.type,
+          description: parsed.data.nextActivity.description,
+          scheduledDate: parsed.data.nextActivity.scheduledDate,
+          scheduledTime: parsed.data.nextActivity.scheduledTime,
+          objective: parsed.data.nextActivity.objective,
         });
-        const savedNextStep = await repositories.nextStep.create(nextStep);
+        const savedActivity = await repositories.activity.create(activity);
 
         lead.convert(savedOpportunity.id);
         await repositories.lead.update(lead);
@@ -150,18 +153,18 @@ export class ConvertLeadUseCase {
           personId: lead.personId,
           opportunityId: savedOpportunity.id,
           actorId: parsed.data.createdById,
-          type: "next_step_created",
-          title: "Primeiro próximo passo definido",
-          description: savedNextStep.description,
+          type: "activity_scheduled",
+          title: "Primeira atividade agendada",
+          description: savedActivity.description,
           metadata: {
-            dueDate: savedNextStep.dueDate.toISOString().slice(0, 10),
-            dueTime: savedNextStep.dueTime,
+            scheduledDate: savedActivity.scheduledDate!.toISOString().slice(0, 10),
+            scheduledTime: savedActivity.scheduledTime,
           },
         });
 
         return {
           opportunityId: savedOpportunity.id,
-          nextStepId: savedNextStep.id,
+          activityId: savedActivity.id,
         };
       });
 
@@ -177,7 +180,8 @@ export class ConvertLeadUseCase {
       if (
         error instanceof Error &&
         (error.name === "LeadValidationError" ||
-          error.name === "OpportunityValidationError")
+          error.name === "OpportunityValidationError" ||
+          error.name === "ActivityValidationError")
       ) {
         return {
           success: false,

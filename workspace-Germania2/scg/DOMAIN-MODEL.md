@@ -100,8 +100,8 @@ Devem ocorrer em uma única transação:
 
 1. Pessoa + Lead + timeline, quando a entrada ainda não possui Pessoa.
 2. Oportunidade + atualização do Lead + timeline, na conversão.
-3. Oportunidade + primeiro próximo passo.
-4. Atividade + próximo passo opcional + timeline.
+3. Oportunidade + primeira Atividade agendada.
+4. Atividade concluída + próxima Atividade opcional + timeline.
 5. Fechamento ganho + produto/apólice + Customer Success + timeline.
 
 Eventos para automações devem ser publicados somente depois do commit,
@@ -141,7 +141,7 @@ corretora, banco, seguradora ou proteção veicular:
 2. o próximo vencimento informado gera um retorno comercial pendente;
 3. o retorno fica fora do Kanban até 45 dias antes do vencimento;
 4. na data programada nasce uma nova Oportunidade do tipo `recuperacao`;
-5. a nova Oportunidade nasce com responsável e primeiro próximo passo;
+5. a nova Oportunidade nasce com responsável e primeira Atividade agendada;
 6. `recoveryKey` impede que a rotina crie a mesma recuperação duas vezes.
 
 O retorno comercial não cria `PersonProduct`, pois a apólice externa não é um
@@ -162,7 +162,15 @@ chave. Assim, uma renovação perdida não reaparece diariamente. A janela padr�
 Essa rotina cobre produtos ativos da carteira. O retorno de uma apólice
 contratada fora é tratado separadamente por `ScheduledCommercialReturn`.
 
-## Próximo passo de implementação
+## Agenda e histórico comercial
 
-O modelo exige agora schema/migrations, repositórios e uma unidade de transação.
-Somente depois disso os casos de uso devem ser ligados à interface.
+`Activity` é o único conceito para ações do consultor. Uma atividade futura
+possui status `agendada`; ao ser executada, o mesmo registro passa para
+`concluida` e compõe o histórico. Também pode ser `cancelada`.
+
+Não existe entidade `NextStep`. O “próximo passo” exibido na interface é apenas
+a próxima Activity agendada. Atividades atrasadas continuam agendadas e são
+identificadas comparando `scheduledDate` com a data atual.
+
+Toda Oportunidade aberta precisa manter ao menos uma Activity agendada. A
+conclusão e o agendamento da seguinte acontecem na mesma transação.

@@ -98,40 +98,39 @@ export class OpportunityLostEvent extends BaseEvent {
 
 // ─── NEXT STEP EVENTS ────────────────────────────────────────────────────────
 
-export class NextStepCreatedEvent extends BaseEvent {
+export class ActivityScheduledEvent extends BaseEvent {
   constructor(
-    public readonly nextStepId: number,
-    public readonly opportunityId: number,
+    public readonly activityId: number,
+    public readonly opportunityId: number | null,
     public readonly personId: number,
-    public readonly dueDate: Date,
+    public readonly scheduledDate: Date,
     public readonly description: string,
     actorId: number | null
   ) {
-    super("next_step.created", actorId);
+    super("activity.scheduled", actorId);
   }
 }
 
-export class NextStepCompletedEvent extends BaseEvent {
+export class ActivityCompletedEvent extends BaseEvent {
   constructor(
-    public readonly nextStepId: number,
-    public readonly opportunityId: number,
+    public readonly activityId: number,
+    public readonly opportunityId: number | null,
     public readonly personId: number,
     actorId: number | null
   ) {
-    super("next_step.completed", actorId);
+    super("activity.completed", actorId);
   }
 }
 
-export class NextStepOverdueEvent extends BaseEvent {
+export class ActivityOverdueEvent extends BaseEvent {
   constructor(
-    public readonly nextStepId: number,
-    public readonly opportunityId: number,
+    public readonly activityId: number,
+    public readonly opportunityId: number | null,
     public readonly personId: number,
-    public readonly personName: string,
     public readonly ownerId: number | null,
-    public readonly dueDate: Date
+    public readonly scheduledDate: Date
   ) {
-    super("next_step.overdue", null); // sistema
+    super("activity.overdue", null);
   }
 }
 
@@ -259,10 +258,10 @@ export interface EventMap {
   "opportunity.stage_changed": StageChangedEvent;
   "opportunity.won": OpportunityWonEvent;
   "opportunity.lost": OpportunityLostEvent;
-  "next_step.created": NextStepCreatedEvent;
-  "next_step.completed": NextStepCompletedEvent;
-  "next_step.overdue": NextStepOverdueEvent;
   "activity.registered": ActivityRegisteredEvent;
+  "activity.scheduled": ActivityScheduledEvent;
+  "activity.completed": ActivityCompletedEvent;
+  "activity.overdue": ActivityOverdueEvent;
   "product.activated": ProductActivatedEvent;
   "cross_sell.detected": CrossSellDetectedEvent;
   "cross_sell.converted": CrossSellConvertedEvent;

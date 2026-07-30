@@ -18,7 +18,7 @@ export interface StageRef {
 }
 
 /** Dados mínimos de um next step */
-export interface NextStepRef {
+export interface ActivityRef {
   id: number;
   opportunityId: number;
   status: string;
@@ -26,23 +26,23 @@ export interface NextStepRef {
 
 export class OpportunityInvariants {
   /**
-   * INV-02: Toda oportunidade aberta DEVE ter pelo menos um NextStep pendente.
+   * INV-02: Toda oportunidade aberta DEVE ter pelo menos uma Activity agendada.
    * Chamado antes de persistir uma oportunidade aberta.
    */
-  static assertHasPendingNextStep(
+  static assertHasScheduledActivity(
     opportunityStatus: OpportunityStatus,
-    pendingNextSteps: NextStepRef[]
+    activities: ActivityRef[]
   ): void {
     if (opportunityStatus !== OpportunityStatus.ABERTA) {
       return; // só vale para oportunidades abertas
     }
 
-    const hasPending = pendingNextSteps.some((ns) => ns.status === "pendente");
+    const hasPending = activities.some((activity) => activity.status === "agendada");
 
     if (!hasPending) {
       throw new InvariantViolationError(
-        "INV-02: Toda oportunidade aberta deve possuir um Próximo Passo pendente. " +
-        "Crie um próximo passo antes de salvar a oportunidade."
+        "INV-02: Toda oportunidade aberta deve possuir uma Atividade agendada. " +
+        "Agende uma atividade antes de salvar a oportunidade."
       );
     }
   }

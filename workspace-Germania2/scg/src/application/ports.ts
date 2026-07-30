@@ -7,12 +7,11 @@
 import type { Person, PersonProps, CreatePersonInput } from "@/domain/entities/person.entity";
 import type { Lead } from "@/domain/entities/lead.entity";
 import type { Opportunity, OpportunityProps } from "@/domain/entities/opportunity.entity";
-import type { NextStep, NextStepProps } from "@/domain/entities/next-step.entity";
 import type { Activity } from "@/domain/entities/activity.entity";
 import type { PersonProduct } from "@/domain/entities/person-product.entity";
 import type { CustomerSuccessStage } from "@/domain/entities/customer-success-stage.entity";
 import type { ScheduledCommercialReturn } from "@/domain/entities/scheduled-commercial-return.entity";
-import type { OpportunityStatus, NextStepStatus, ProductStatus } from "@/domain/types";
+import type { OpportunityStatus, ProductStatus } from "@/domain/types";
 
 // ─── PAGINATION ──────────────────────────────────────────────────────────────
 
@@ -90,22 +89,17 @@ export interface ScheduledCommercialReturnRepository {
 
 // ─── NEXT STEP REPOSITORY ────────────────────────────────────────────────────
 
-export interface NextStepRepository {
-  findById(id: number): Promise<NextStep | null>;
-  findPendingByOpportunity(opportunityId: number): Promise<NextStep[]>;
-  findPendingByOwner(ownerId: number): Promise<NextStep[]>;
-  findOverdue(): Promise<NextStep[]>;
-  findDueToday(ownerId?: number): Promise<NextStep[]>;
-  create(nextStep: NextStep): Promise<NextStep>;
-  update(nextStep: NextStep): Promise<NextStep>;
-}
-
 // ─── ACTIVITY REPOSITORY ─────────────────────────────────────────────────────
 
 export interface ActivityRepository {
   findById(id: number): Promise<Activity | null>;
   findByPersonId(personId: number, pagination?: PaginationParams): Promise<PaginatedResult<Activity>>;
+  findScheduledByOpportunity(opportunityId: number): Promise<Activity[]>;
+  findScheduledByOwner(ownerId: number): Promise<Activity[]>;
+  findOverdue(referenceDate?: Date): Promise<Activity[]>;
+  findDueToday(ownerId?: number, referenceDate?: Date): Promise<Activity[]>;
   create(activity: Activity): Promise<Activity>;
+  update(activity: Activity): Promise<Activity>;
 }
 
 // ─── PERSON PRODUCT REPOSITORY ───────────────────────────────────────────────
@@ -162,7 +156,6 @@ export interface TransactionRepositories {
   person: PersonRepository;
   lead: LeadRepository;
   opportunity: OpportunityRepository;
-  nextStep: NextStepRepository;
   activity: ActivityRepository;
   scheduledCommercialReturn: ScheduledCommercialReturnRepository;
   timeline: TimelineRepository;

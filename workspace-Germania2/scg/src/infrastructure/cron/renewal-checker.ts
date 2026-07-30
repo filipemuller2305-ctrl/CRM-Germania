@@ -1,7 +1,8 @@
-import { NextStep } from "@/domain/entities/next-step.entity";
+import { Activity } from "@/domain/entities/activity.entity";
 import { Opportunity } from "@/domain/entities/opportunity.entity";
 import {
   ContactSource,
+  ActivityType,
   EntryChannel,
   OpportunityType,
 } from "@/domain/types";
@@ -121,14 +122,16 @@ export class RenewalCheckerCron {
             const savedOpportunity =
               await repositories.opportunity.create(opportunity);
 
-            const nextStep = NextStep.create({
+            const activity = Activity.schedule({
+              personId: candidate.personId,
               opportunityId: savedOpportunity.id,
               ownerId: candidate.ownerId,
+              type: ActivityType.TAREFA,
               description: `Contatar ${candidate.personName} sobre a renovação`,
-              dueDate: RenewalDetector.nextStepDueDate(candidate.renewalDate),
+              scheduledDate: RenewalDetector.activityDueDate(candidate.renewalDate),
               objective: "Apresentar e concluir a renovação antes do vencimento",
             });
-            await repositories.nextStep.create(nextStep);
+            await repositories.activity.create(activity);
             await repositories.timeline.add({
               personId: candidate.personId,
               opportunityId: savedOpportunity.id,

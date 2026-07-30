@@ -212,7 +212,7 @@ test("Recuperação exige chave idempotente do retorno", () => {
 test("Atividade não mistura Lead e Oportunidade", () => {
   assert.throws(
     () =>
-      Activity.create({
+      Activity.record({
         personId: 1,
         leadId: 2,
         opportunityId: 3,
@@ -220,6 +220,41 @@ test("Atividade não mistura Lead e Oportunidade", () => {
       }),
     /simultaneamente/
   );
+});
+
+test("Atividade agendada vira historico ao ser concluida", () => {
+  const activity = Activity.schedule({
+    personId: 1,
+    opportunityId: 3,
+    ownerId: 2,
+    type: ActivityType.TAREFA,
+    description: "Enviar proposta revisada",
+    scheduledDate: "2026-08-10",
+    scheduledTime: "14:30",
+  });
+
+  assert.equal(activity.isScheduled, true);
+  assert.equal(activity.completedAt, null);
+
+  const completedAt = new Date("2026-08-10T14:35:00-03:00");
+  activity.complete(completedAt);
+
+  assert.equal(activity.isCompleted, true);
+  assert.equal(activity.completedAt, completedAt);
+  assert.equal(activity.scheduledDate?.getDate(), 10);
+});
+
+test("Atraso de atividade e derivado sem criar novo status", () => {
+  const activity = Activity.schedule({
+    personId: 1,
+    opportunityId: 3,
+    type: ActivityType.LIGACAO,
+    description: "Retornar ao cliente",
+    scheduledDate: "2020-01-01",
+  });
+
+  assert.equal(activity.isOverdue, true);
+  assert.equal(activity.status, "agendada");
 });
 
 test("Detector não recria um ciclo de renovação encerrado", () => {

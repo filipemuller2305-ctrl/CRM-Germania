@@ -6,7 +6,6 @@
 import { Person, type PersonProps } from "@/domain/entities/person.entity";
 import { Lead, type LeadProps } from "@/domain/entities/lead.entity";
 import { Opportunity, type OpportunityProps } from "@/domain/entities/opportunity.entity";
-import { NextStep, type NextStepProps } from "@/domain/entities/next-step.entity";
 import { Activity, type ActivityProps } from "@/domain/entities/activity.entity";
 import { PersonProduct, type PersonProductProps } from "@/domain/entities/person-product.entity";
 import { CustomerSuccessStage, type CustomerSuccessStageProps } from "@/domain/entities/customer-success-stage.entity";
@@ -29,7 +28,7 @@ import type {
   OpportunityCloseOutcome,
   OpportunityLossReason,
   ScheduledCommercialReturnStatus,
-  NextStepStatus,
+  ActivityStatus,
   ActivityType,
   ProductStatus,
   ProductSource,
@@ -246,36 +245,6 @@ export function scheduledCommercialReturnToDb(
 
 // ─── NEXT STEP ───────────────────────────────────────────────────────────────
 
-type NextStepRow = typeof S.nextSteps.$inferSelect;
-
-export function nextStepToDomain(row: NextStepRow): NextStep {
-  return NextStep.reconstitute({
-    id: row.id,
-    opportunityId: row.opportunityId,
-    ownerId: row.ownerId,
-    description: row.description,
-    dueDate: new Date(row.dueDate + "T00:00:00"),
-    dueTime: row.dueTime,
-    objective: row.objective,
-    status: row.status as NextStepStatus,
-    createdAt: row.createdAt,
-    completedAt: parseDate(row.completedAt as any),
-  } as NextStepProps);
-}
-
-export function nextStepToDb(ns: NextStep): Partial<NextStepRow> {
-  return {
-    opportunityId: ns.opportunityId,
-    ownerId: ns.ownerId,
-    description: ns.description,
-    dueDate: toDateString(ns.dueDate)!,
-    dueTime: ns.dueTime,
-    objective: ns.objective,
-    status: ns.status,
-    completedAt: ns.completedAt,
-  };
-}
-
 // ─── ACTIVITY ────────────────────────────────────────────────────────────────
 
 type ActivityRow = typeof S.activities.$inferSelect;
@@ -289,7 +258,13 @@ export function activityToDomain(row: ActivityRow): Activity {
     ownerId: row.ownerId,
     type: row.type as ActivityType,
     description: row.description,
+    objective: row.objective,
+    status: row.status as ActivityStatus,
+    scheduledDate: parseDateOnly(row.scheduledDate),
+    scheduledTime: row.scheduledTime,
     createdAt: row.createdAt,
+    completedAt: parseDate(row.completedAt),
+    cancelledAt: parseDate(row.cancelledAt),
   } as ActivityProps);
 }
 
@@ -301,6 +276,12 @@ export function activityToDb(act: Activity): Partial<ActivityRow> {
     ownerId: act.ownerId,
     type: act.type,
     description: act.description,
+    objective: act.objective,
+    status: act.status,
+    scheduledDate: toDateString(act.scheduledDate),
+    scheduledTime: act.scheduledTime,
+    completedAt: act.completedAt,
+    cancelledAt: act.cancelledAt,
   };
 }
 

@@ -109,7 +109,7 @@ export class RenewalDetector {
     return `${personProductId}:${year}-${month}-${day}`;
   }
 
-  static nextStepDueDate(
+  static activityDueDate(
     renewalDate: Date,
     referenceDate: Date = new Date()
   ): Date {

@@ -1,13 +1,14 @@
 import { z } from "zod";
-import { NextStep } from "@/domain/entities/next-step.entity";
+import { Activity } from "@/domain/entities/activity.entity";
 import { Opportunity } from "@/domain/entities/opportunity.entity";
 import {
   ContactSource,
+  ActivityType,
   EntryChannel,
   OpportunityType,
 } from "@/domain/types";
 import {
-  NextStepCreatedEvent,
+  ActivityScheduledEvent,
   OpportunityCreatedEvent,
 } from "@/domain/events";
 import { eventBus } from "@/infrastructure/events/event-bus";
@@ -42,10 +43,11 @@ export const createOpportunitySchema = z
     estimatedValue: z.union([z.number(), z.string()]).optional().nullable(),
     probability: z.number().int().min(0).max(100).optional().default(50),
     notes: z.string().max(5000).optional().nullable(),
-    nextStep: z.object({
+    nextActivity: z.object({
+      type: z.nativeEnum(ActivityType).optional().default(ActivityType.TAREFA),
       description: z.string().min(3),
-      dueDate: z.string().min(1),
-      dueTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
+      scheduledDate: z.string().min(1),
+      scheduledTime: z.string().regex(/^\d{2}:\d{2}$/).optional().nullable(),
       objective: z.string().optional().nullable(),
     }),
   })
@@ -77,7 +79,7 @@ export type CreateOpportunityInput = z.infer<typeof createOpportunitySchema>;
 export interface CreateOpportunityResult {
   success: boolean;
   opportunityId?: number;
-  nextStepId?: number;
+  activityId?: number;
   error?: string;
   errorCode?:
     | "VALIDATION"
@@ -168,15 +170,17 @@ export class CreateOpportunityUseCase {
         const savedOpportunity =
           await repositories.opportunity.create(opportunity);
 
-        const nextStep = NextStep.create({
+        const activity = Activity.schedule({
+          personId: data.personId,
           opportunityId: savedOpportunity.id,
           ownerId: data.ownerId,
-          description: data.nextStep.description,
-          dueDate: data.nextStep.dueDate,
-          dueTime: data.nextStep.dueTime,
-          objective: data.nextStep.objective,
+          type: data.nextActivity.type,
+          description: data.nextActivity.description,
+          scheduledDate: data.nextActivity.scheduledDate,
+          scheduledTime: data.nextActivity.scheduledTime,
+          objective: data.nextActivity.objective,
         });
-        const savedNextStep = await repositories.nextStep.create(nextStep);
+        const savedActivity = await repositories.activity.create(activity);
 
         await repositories.timeline.add({
           personId: data.personId,
@@ -196,12 +200,12 @@ export class CreateOpportunityUseCase {
           personId: data.personId,
           opportunityId: savedOpportunity.id,
           actorId,
-          type: "next_step_created",
-          title: "Primeiro próximo passo definido",
-          description: savedNextStep.description,
+          type: "activity_scheduled",
+          title: "Primeira atividade agendada",
+          description: savedActivity.description,
         });
 
-        return { opportunity: savedOpportunity, nextStep: savedNextStep };
+        return { opportunity: savedOpportunity, activity: savedActivity };
       });
 
       await eventBus.emitAll([
@@ -212,12 +216,12 @@ export class CreateOpportunityUseCase {
           data.stageId,
           actorId
         ),
-        new NextStepCreatedEvent(
-          saved.nextStep.id,
+        new ActivityScheduledEvent(
+          saved.activity.id,
           saved.opportunity.id,
           data.personId,
-          saved.nextStep.dueDate,
-          saved.nextStep.description,
+          saved.activity.scheduledDate!,
+          saved.activity.description!,
           actorId
         ),
       ]);
@@ -225,7 +229,7 @@ export class CreateOpportunityUseCase {
       return {
         success: true,
         opportunityId: saved.opportunity.id,
-        nextStepId: saved.nextStep.id,
+        activityId: saved.activity.id,
       };
     } catch (error) {
       if (error instanceof DirectOpportunityError) {
@@ -237,7 +241,7 @@ export class CreateOpportunityUseCase {
       }
       if (
         error instanceof Error &&
-        ["OpportunityValidationError", "NextStepValidationError"].includes(
+        ["OpportunityValidationError", "ActivityValidationError"].includes(
           error.name
         )
       ) {

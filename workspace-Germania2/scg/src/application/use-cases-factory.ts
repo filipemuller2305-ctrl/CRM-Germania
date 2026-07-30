@@ -9,7 +9,7 @@ import { CreatePersonUseCase } from "./person/create-person.usecase";
 import { CreateOpportunityUseCase } from "./opportunity/create-opportunity.usecase";
 import { MoveStageUseCase } from "./opportunity/move-stage.usecase";
 import { RegisterActivityUseCase } from "./activity/register-activity.usecase";
-import { CompleteNextStepUseCase } from "./next-step/complete-next-step.usecase";
+import { CompleteActivityUseCase } from "./activity/complete-activity.usecase";
 import { ConvertLeadUseCase } from "./lead/convert-lead.usecase";
 import { CreateLeadUseCase } from "./lead/create-lead.usecase";
 import { DrizzleTransactionManager } from "@/infrastructure/db/transaction-manager";
@@ -49,11 +49,7 @@ export function getUseCases() {
       transaction
     ),
 
-    completeNextStep: new CompleteNextStepUseCase(
-      repos.nextStep,
-      repos.opportunity,
-      repos.timeline
-    ),
+    completeActivity: new CompleteActivityUseCase(transaction),
   };
 }
 
