@@ -7,6 +7,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "SCG — Sistema Comercial Germânia",
   description: "Sistema operacional da área comercial da Germânia Seguros.",
+  icons: {
+    icon: "/brand/germania-logo-oficial.jpg",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

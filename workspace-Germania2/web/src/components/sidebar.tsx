@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,7 +10,6 @@ import {
   Inbox,
   MessageSquareText,
   Settings,
-  ShieldCheck,
   Sun,
   Users,
 } from "lucide-react";
@@ -34,7 +34,16 @@ export function Sidebar() {
   return (
     <aside className="scg-sidebar">
       <div className="scg-brand">
-        <span className="scg-brand-mark"><ShieldCheck size={18} /></span>
+        <span className="scg-brand-mark">
+          <Image
+            className="scg-brand-logo"
+            src="/brand/germania-logo-oficial.jpg"
+            alt="Logotipo da Germânia Seguros"
+            width={34}
+            height={34}
+            priority
+          />
+        </span>
         <span className="scg-brand-copy"><strong>Germânia</strong><small>Sistema Comercial</small></span>
       </div>
       <nav className="scg-nav" aria-label="Navegação principal">
