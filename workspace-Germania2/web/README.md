@@ -13,20 +13,30 @@ Frontend oficial do Sistema Comercial Germânia, criado para validar a experiên
 
 ## Módulos
 
-- **Meu Dia:** prioridades, atrasos, atividades do dia e novos Leads;
+- **Meu Dia:** prioridades, atrasos, Atividades do dia e novos Leads;
 - **Central de Leads:** Kanban exclusivo de captação e qualificação;
-- **Pipeline:** Kanban de Oportunidades, com atividade futura visível no card;
+- **Pipeline:** Kanban de Oportunidades, com Atividade futura visível no card;
 - **Conversas:** validação visual do WhatsApp e criação assistida de processos;
-- **Agenda:** visão semanal no estilo Teams e lista de programadas/concluídas;
-- **Pessoas:** cadastro permanente, perfil comercial e processos relacionados;
-- **Dashboard:** visão geral e análise por período, tipo, origem, canal, campanha, produto, responsável e status;
-- **Configurações:** parâmetros, acessos, atividades, integrações e dados.
+- **Agenda:** visão semanal no estilo Teams e lista de programadas e concluídas;
+- **Pessoas:** cadastro permanente, Perfil Comercial e processos relacionados;
+- **Dashboard:** análise por período, tipo, origem, canal, campanha, produto, responsável e status;
+- **Configurações:** parâmetros, acessos, Atividades, integrações e dados.
 
 ## Limite de dados
 
-As páginas consomem a porta `src/data/scg-data.ts`. Na apresentação, essa porta fornece dados demonstrativos de `src/lib/demo-data.ts`.
+As páginas leem os tipos e dados iniciais pela porta `src/data/scg-data.ts`. Os fluxos interativos usam `src/data/scg-store.tsx`, que centraliza o estado e persiste a demonstração no navegador.
 
-Ao ligar o frontend aos casos de uso reais de `../scg`, a troca deve acontecer nesse limite. As páginas não devem importar diretamente repositórios, Drizzle ou o CORP.
+Ao ligar o frontend aos casos de uso reais de `../scg`, a troca deve acontecer nesse limite. As páginas não devem importar diretamente repositórios, Drizzle, Supabase ou o CORP.
+
+Nesta versão, sobrevivem à atualização da página:
+
+- anotações em históricos;
+- criação, movimentação e conversão de Leads;
+- criação e movimentação de Oportunidades;
+- criação, conclusão e reagendamento de Atividades;
+- atualização do Perfil Comercial.
+
+Os dados permanecem locais ao navegador e são exclusivamente demonstrativos.
 
 ## Execução
 
@@ -46,6 +56,7 @@ NEXT_PUBLIC_DATA_MODE=demo
 ```bash
 pnpm typecheck
 pnpm lint
+pnpm test
 pnpm build
 ```
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Sidebar } from "@/components/sidebar";
+import { ScgStoreProvider } from "@/data/scg-store";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,8 +13,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
       <body>
-        <Sidebar />
-        <main className="scg-page-shell">{children}</main>
+        <ScgStoreProvider>
+          <Sidebar />
+          <main className="scg-page-shell">{children}</main>
+        </ScgStoreProvider>
       </body>
     </html>
   );

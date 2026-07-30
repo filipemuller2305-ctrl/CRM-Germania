@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -9,9 +11,10 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { activities, leads, opportunities } from "@/data/scg-data";
+import { useScgStore } from "@/data/scg-store";
 
 export default function MyDayPage() {
+  const { activities, leads, opportunities } = useScgStore();
   const overdue = activities.filter((activity) => activity.alert === "Atrasada");
   const scheduled = activities.filter(
     (activity) => activity.status === "Agendada" && activity.dateLabel === "Hoje",
@@ -83,7 +86,7 @@ export default function MyDayPage() {
               <Link href="/leads" className="scg-button scg-button-ghost">Abrir central <ArrowRight size={14} /></Link>
             </div>
             <div className="scg-priority-list">
-              {leads.slice(0, 3).map((lead) => (
+              {newLeads.slice(0, 3).map((lead) => (
                 <Link key={lead.id} href={`/leads/${lead.id}`} className="scg-priority-row">
                   <span className="scg-icon-box"><Inbox size={16} /></span>
                   <span className="scg-priority-copy">

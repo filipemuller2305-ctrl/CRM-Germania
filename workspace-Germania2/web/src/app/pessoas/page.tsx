@@ -4,9 +4,10 @@ import Link from "next/link";
 import { Building2, Plus, Search, UserRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/page-header";
-import { activities, leads, opportunities, people } from "@/data/scg-data";
+import { useScgStore } from "@/data/scg-store";
 
 export default function PeoplePage() {
+  const { activities, leads, opportunities, people } = useScgStore();
   const [query, setQuery] = useState("");
   const filtered = useMemo(() => {
     const value = query.toLowerCase();
@@ -16,7 +17,7 @@ export default function PeoplePage() {
         .toLowerCase()
         .includes(value),
     );
-  }, [query]);
+  }, [people, query]);
 
   return (
     <div className="scg-page">

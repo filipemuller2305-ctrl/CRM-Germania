@@ -1,10 +1,9 @@
-import { notFound } from "next/navigation";
-import { OpportunityDetail } from "@/components/opportunity-detail";
-import { opportunities } from "@/data/scg-data";
+"use client";
 
-export default async function OpportunityPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const opportunity = opportunities.find((item) => item.id === id);
-  if (!opportunity) notFound();
-  return <OpportunityDetail opportunity={opportunity} />;
+import { useParams } from "next/navigation";
+import { OpportunityDetail } from "@/components/opportunity-detail";
+
+export default function OpportunityPage() {
+  const params = useParams<{ id: string }>();
+  return <OpportunityDetail opportunityId={params.id} />;
 }

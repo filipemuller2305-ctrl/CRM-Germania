@@ -1,4 +1,11 @@
-export type LeadStatus = "Novo" | "Contatado" | "Em conversa" | "Qualificado";
+export type LeadStatus =
+  | "Novo"
+  | "Contatado"
+  | "Em conversa"
+  | "Qualificado"
+  | "Convertido"
+  | "Descartado"
+  | "Arquivado";
 export type OpportunityStage =
   | "Diagnóstico"
   | "Cotação"
@@ -289,7 +296,6 @@ export const opportunities: OpportunityRecord[] = [
     value: 8900,
     createdAt: "29 jul. 2026",
     creationSource: "Demanda espontânea",
-    activityId: "AT-104",
     notes: ["Equipamentos médicos concentram o maior risco."],
   },
 ];

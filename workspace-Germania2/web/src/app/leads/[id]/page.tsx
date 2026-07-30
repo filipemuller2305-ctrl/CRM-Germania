@@ -1,10 +1,9 @@
-import { notFound } from "next/navigation";
-import { LeadDetail } from "@/components/lead-detail";
-import { leads } from "@/data/scg-data";
+"use client";
 
-export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const lead = leads.find((item) => item.id === id);
-  if (!lead) notFound();
-  return <LeadDetail lead={lead} />;
+import { useParams } from "next/navigation";
+import { LeadDetail } from "@/components/lead-detail";
+
+export default function LeadPage() {
+  const params = useParams<{ id: string }>();
+  return <LeadDetail leadId={params.id} />;
 }

@@ -11,8 +11,10 @@ import {
   List,
   Plus,
 } from "lucide-react";
+import { ActivityFormModal } from "@/components/activity-form-modal";
 import { PageHeader } from "@/components/page-header";
-import { activities, type ActivityStatus } from "@/data/scg-data";
+import type { ActivityStatus } from "@/data/scg-data";
+import { useScgStore } from "@/data/scg-store";
 
 const weekDays = [
   { key: "2026-07-27", day: "Seg", date: "27" },
@@ -24,11 +26,13 @@ const weekDays = [
 const timeSlots = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
 
 export default function AgendaPage() {
+  const { activities } = useScgStore();
   const [view, setView] = useState<"week" | "list">("week");
   const [status, setStatus] = useState<ActivityStatus>("Agendada");
+  const [modalOpen, setModalOpen] = useState(false);
   const visibleActivities = useMemo(
     () => activities.filter((activity) => activity.status === status),
-    [status],
+    [activities, status],
   );
 
   return (
@@ -39,7 +43,7 @@ export default function AgendaPage() {
         actions={
           <>
             <span className="scg-pill scg-pill-amber">Alertas em tela · pop-ups no futuro</span>
-            <button type="button" className="scg-button scg-button-primary"><Plus size={15} /> Nova atividade</button>
+            <button type="button" className="scg-button scg-button-primary" onClick={() => setModalOpen(true)}><Plus size={15} /> Nova atividade</button>
           </>
         }
       />
@@ -127,6 +131,7 @@ export default function AgendaPage() {
           </div>
         </section>
       )}
+      <ActivityFormModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );
 }

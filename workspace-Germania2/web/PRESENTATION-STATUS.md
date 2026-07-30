@@ -9,29 +9,38 @@ Esta versão valida o visual, a navegação e os fluxos principais do SCG. Ela n
 - navegação completa entre todos os módulos;
 - Meu Dia com prioridades operacionais;
 - Central de Leads em Kanban;
-- página completa do Lead, com aquisição e anotação no histórico;
+- criação, movimentação e conversão de Leads;
+- página completa do Lead, com aquisição e anotações no histórico;
 - Pipeline de Oportunidades em Kanban;
+- criação e movimentação de Oportunidades;
 - página completa da Oportunidade, com rastreabilidade e histórico;
-- Agenda semanal e lista de atividades;
-- página completa da Atividade;
-- Pessoas e Perfil Comercial;
+- Agenda semanal e lista de Atividades;
+- criação, conclusão e reagendamento de Atividades;
+- Pessoas e atualização do Perfil Comercial;
 - Conversas em formato WhatsApp;
 - Dashboard com filtros combináveis;
 - Configurações e estado visual das integrações;
 - layout responsivo e paleta pastel aprovada.
 
-## Funcionalidades simuladas nesta fase
+## Persistência da versão de apresentação
 
-As seguintes ações funcionam apenas no estado local da tela e voltam ao estado inicial após atualizar a página:
+Os cinco fluxos priorizados usam uma camada central persistida no navegador:
 
-- adicionar anotações;
-- concluir ou reagendar uma Atividade;
+- anotações no histórico de Leads e Oportunidades;
+- criação, movimentação e conversão de Leads;
+- criação e movimentação de Oportunidades;
+- criação, conclusão e reagendamento de Atividades;
+- atualização do Perfil Comercial.
+
+Essas alterações sobrevivem à atualização da página no mesmo navegador. Elas ainda não são compartilhadas entre usuários ou dispositivos e não substituem a persistência definitiva no Supabase.
+
+As seguintes ações continuam apenas como simulação visual:
+
 - enviar mensagem na Central de Conversas;
-- mover cards no Pipeline;
 - criar Lead ou Oportunidade a partir de uma conversa;
 - salvar configurações.
 
-Essas ações serão conectadas aos casos de uso e repositórios do pacote `../scg` na próxima etapa.
+Na versão conectada, a porta `src/data/scg-store.tsx` deverá chamar a API dos casos de uso do pacote `../scg`, sem expor credenciais do banco no navegador.
 
 ## Integrações
 
@@ -52,14 +61,15 @@ Essas ações serão conectadas aos casos de uso e repositórios do pacote `../s
 - o conhecimento permanente pertence ao Perfil Comercial da Pessoa;
 - Atividade representa tanto uma ação futura quanto seu histórico após conclusão;
 - não existe uma entidade separada de Próximo Passo;
+- uma Oportunidade aberta recebe uma nova Atividade ao concluir a anterior;
 - o SCG não replica o histórico operacional do CORP.
 
 ## Migração para a versão conectada
 
 1. expor os casos de uso do pacote `../scg` por uma API da aplicação;
-2. substituir o provedor demonstrativo em `src/data/scg-data.ts`;
+2. substituir a implementação demonstrativa em `src/data/scg-store.tsx` por uma porta de API;
 3. conectar autenticação e perfis de acesso;
-4. persistir anotações, movimentações e atividades;
+4. migrar a persistência local dos cinco fluxos para os repositórios do Supabase;
 5. ligar o Dashboard às consultas agregadas reais;
 6. homologar WhatsApp e, posteriormente, CORP;
 7. executar migração e limpeza dos dados de demonstração;
@@ -70,7 +80,7 @@ Essas ações serão conectadas aos casos de uso e repositórios do pacote `../s
 - a API do CORP ainda não está disponível;
 - o provedor definitivo do WhatsApp ainda não foi escolhido;
 - permissões detalhadas por perfil ainda precisam ser aprovadas;
-- regras finais de duplicidade de Leads/Oportunidades por produto aguardam decisão;
+- regras finais de duplicidade de Leads e Oportunidades por produto aguardam decisão;
 - gatilhos automáticos de renovação, cross-selling e Customer Success aguardam decisão;
 - pop-ups de alerta estão planejados, mas não fazem parte desta apresentação;
-- valores, datas e pessoas exibidos são demonstrativos.
+- valores, datas e Pessoas exibidos são demonstrativos.

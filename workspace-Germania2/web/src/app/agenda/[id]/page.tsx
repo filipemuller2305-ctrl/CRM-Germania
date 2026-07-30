@@ -1,10 +1,9 @@
-import { notFound } from "next/navigation";
-import { ActivityDetail } from "@/components/activity-detail";
-import { activities } from "@/data/scg-data";
+"use client";
 
-export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const activity = activities.find((item) => item.id === id);
-  if (!activity) notFound();
-  return <ActivityDetail activity={activity} />;
+import { useParams } from "next/navigation";
+import { ActivityDetail } from "@/components/activity-detail";
+
+export default function ActivityPage() {
+  const params = useParams<{ id: string }>();
+  return <ActivityDetail activityId={params.id} />;
 }
