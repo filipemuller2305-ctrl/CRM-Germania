@@ -18,6 +18,7 @@ import {
   index,
   pgEnum,
   check,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -235,7 +236,9 @@ export const leads = pgTable(
     status: leadStatusEnum("status").notNull().default("novo"),
     // A relação inversa é protegida por UNIQUE(opportunities.lead_id).
     // Mantemos o ID aqui para leitura rápida e auditoria da conversão.
-    opportunityId: integer("opportunity_id"),
+    opportunityId: integer("opportunity_id").references(
+      (): AnyPgColumn => opportunities.id
+    ),
     discardReason: leadDiscardReasonEnum("discard_reason"),
     discardNotes: text("discard_notes"),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -344,7 +347,9 @@ export const opportunities = pgTable(
     personProductId: integer("person_product_id").references(
       () => personProducts.id
     ),
-    crossSellSuggestionId: integer("cross_sell_suggestion_id"),
+    crossSellSuggestionId: integer("cross_sell_suggestion_id").references(
+      (): AnyPgColumn => crossSellSuggestions.id
+    ),
     productTypeId: integer("product_type_id") // CORRIGIDO: FK para product_types
       .notNull()
       .references(() => productTypes.id),
