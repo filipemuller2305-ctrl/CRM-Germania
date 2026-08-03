@@ -1,0 +1,2 @@
+ALTER TABLE "leads" ADD CONSTRAINT "leads_opportunity_id_opportunities_id_fk" FOREIGN KEY ("opportunity_id") REFERENCES "public"."opportunities"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "opportunities" ADD CONSTRAINT "opportunities_cross_sell_suggestion_id_cross_sell_suggestions_id_fk" FOREIGN KEY ("cross_sell_suggestion_id") REFERENCES "public"."cross_sell_suggestions"("id") ON DELETE no action ON UPDATE no action;
